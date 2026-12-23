@@ -110,8 +110,9 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="relative rounded-2xl overflow-hidden border-2 border-skyblue/60 shadow-2xl bg-navy">
         <img id="heroBannerImg"
-             src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1600&q=80"
+             src="img/1000054108.jpg"
              alt="Gauerdi Txaranga"
+             onerror="this.onerror=null;this.src='img/1000069624.jpg';"
              class="w-full h-[260px] sm:h-[420px] md:h-[480px] object-cover object-center block" />
         <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 via-navy/40 to-transparent p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -399,17 +400,39 @@
 
       function startHeroRotation() {
         if (heroRotationTimer) clearInterval(heroRotationTimer);
-        if (!Array.isArray(HERO_ROTATION_PHOTOS) || HERO_ROTATION_PHOTOS.length <= 1) return;
+        const img = document.getElementById('heroBannerImg');
+        if (!img || !Array.isArray(HERO_ROTATION_PHOTOS) || HERO_ROTATION_PHOTOS.length <= 1) return;
+
+        let lastGoodSrc = img.currentSrc || getScheduledHeroPhoto();
+        let failedAttempts = 0;
+
+        img.onerror = function () {
+          failedAttempts += 1;
+          if (failedAttempts < HERO_ROTATION_PHOTOS.length) {
+            heroRotationIndex = (heroRotationIndex + 1) % HERO_ROTATION_PHOTOS.length;
+            const fallbackSrc = getScheduledHeroPhoto();
+            if (fallbackSrc) img.src = fallbackSrc;
+          } else if (lastGoodSrc) {
+            img.onerror = null;
+            img.src = lastGoodSrc;
+          }
+        };
+
+        img.onload = function () {
+          failedAttempts = 0;
+          lastGoodSrc = img.currentSrc || img.src;
+        };
+
         heroRotationTimer = setInterval(function () {
           const anyModalOpen = !document.getElementById('photoLightbox').classList.contains('hidden') ||
                                !document.getElementById('videoModal').classList.contains('hidden') ||
                                !document.getElementById('pinModal').classList.contains('hidden') ||
                                !document.getElementById('mediaModal').classList.contains('hidden');
           if (editUnlocked || anyModalOpen) return;
+          failedAttempts = 0;
           heroRotationIndex = (heroRotationIndex + 1) % HERO_ROTATION_PHOTOS.length;
           const nextSrc = getScheduledHeroPhoto();
-          const img = document.getElementById('heroBannerImg');
-          if (img && nextSrc) img.src = nextSrc;
+          if (nextSrc) img.src = nextSrc;
         }, HERO_ROTATION_SECONDS * 1000);
       }
 
