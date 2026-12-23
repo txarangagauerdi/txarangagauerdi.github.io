@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://txarangagauerdi.github.io/sitemap.xml
